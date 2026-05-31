@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { RoomManager } from './roomManager.js';
 import { GameSession } from './gameSession.js';
+import { recognize } from './clova.js';
+import { parseIntent } from '../shared/keywords.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, '../../public');
@@ -39,7 +41,7 @@ wss.on('connection', (ws) => {
   sockets.set(clientId, ws);
   ws.send(JSON.stringify({ type: 'welcome', clientId }));
 
-  ws.on('message', (raw) => {
+  ws.on('message', async (raw) => {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
 
@@ -58,6 +60,20 @@ wss.on('connection', (ws) => {
     } else if (msg.type === 'action') {
       const session = sessions.get(ws.roomCode);
       if (session) session.handleIntent(clientId, msg.intent);
+    } else if (msg.type === 'voice') {
+      // msg.audio: base64 인코딩된 오디오
+      try {
+        const buf = Buffer.from(msg.audio, 'base64');
+        const text = await recognize(buf);
+        const intent = parseIntent(text);
+        send(clientId, { type: 'recognized', text, intent });
+        if (intent) {
+          const session = sessions.get(ws.roomCode);
+          if (session) session.handleIntent(clientId, intent);
+        }
+      } catch (e) {
+        send(clientId, { type: 'recognized', text: '', intent: null, error: 'stt_failed' });
+      }
     }
   });
 
