@@ -14,3 +14,8 @@ export function resolveAttack(attackHeight, defenderAction, now) {
   if (defenderAction.kind !== 'defend') return 'hit';
   return defenderAction.height === attackHeight ? 'blocked' : 'hit';
 }
+
+export function canAct(player, kind, now) {
+  const readyAt = player.cooldowns?.[kind] ?? 0;
+  return now >= readyAt;
+}
