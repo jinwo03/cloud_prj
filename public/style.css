@@ -1,0 +1,8 @@
+body { font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 16px; }
+.hp-bars { display: flex; justify-content: space-between; font-size: 1.2rem; margin-bottom: 12px; }
+#controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.act { padding: 16px; font-size: 1rem; border: none; border-radius: 8px; color: #fff; }
+.act.attack { background: #d9534f; }
+.act.defend { background: #428bca; }
+#result-msg { font-size: 1.4rem; font-weight: bold; min-height: 1.6em; text-align: center; }
+@media (max-width: 480px) { .act { padding: 20px 8px; } }

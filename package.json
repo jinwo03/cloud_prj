@@ -1,0 +1,12 @@
+{
+  "name": "voice-battle-game",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/server/server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
