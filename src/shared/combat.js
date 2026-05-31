@@ -27,7 +27,7 @@ export function createPlayer() {
 // 주의: actor와 opponent 객체를 in-place로 변경한다 (HP, currentAction, cooldowns).
 // 권위 서버(GameSession)가 단일 상태 객체를 직접 갱신하도록 의도된 설계.
 export function applyAction(actor, opponent, intent, now) {
-  if (!KINDS.includes(intent.kind) || !HEIGHTS.includes(intent.height)) {
+  if (!intent || !KINDS.includes(intent.kind) || !HEIGHTS.includes(intent.height)) {
     return { outcome: 'rejected', damage: 0 };
   }
   if (!canAct(actor, intent.kind, now)) {

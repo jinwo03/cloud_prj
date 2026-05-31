@@ -25,7 +25,8 @@ const httpServer = http.createServer((req, res) => {
   });
 });
 
-const wss = new WebSocketServer({ server: httpServer });
+// maxPayload: 거대 base64 오디오 메시지로 인한 메모리 고갈 방지 (1MB)
+const wss = new WebSocketServer({ server: httpServer, maxPayload: 1 * 1024 * 1024 });
 const rm = new RoomManager();
 const sockets = new Map();
 const sessions = new Map();
@@ -50,6 +51,7 @@ wss.on('connection', (ws) => {
       ws.roomCode = code;
       send(clientId, { type: 'created', code });
     } else if (msg.type === 'join') {
+      if (sessions.has(msg.code)) { send(clientId, { type: 'joinFailed', reason: 'in_progress' }); return; }
       const result = rm.joinRoom(msg.code, clientId);
       if (!result.ok) { send(clientId, { type: 'joinFailed', reason: result.reason }); return; }
       ws.roomCode = msg.code;

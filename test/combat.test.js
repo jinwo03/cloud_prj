@@ -76,3 +76,9 @@ test('알 수 없는 height는 거부됨', () => {
 test('createPlayer는 초기 상태를 반환', () => {
   assert.deepEqual(createPlayer(), { hp: 100, currentAction: null, cooldowns: {} });
 });
+test('intent가 없으면(undefined) 크래시 없이 거부됨', () => {
+  const a = createPlayer(); const b = createPlayer();
+  const result = applyAction(a, b, undefined, 1000);
+  assert.equal(result.outcome, 'rejected');
+  assert.equal(a.currentAction, null);
+});
