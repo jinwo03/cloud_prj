@@ -1,4 +1,4 @@
-import { ButtonInputSource } from './input.js';
+import { ButtonInputSource, VoiceInputSource } from './input.js';
 
 const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
 let myId = null;
@@ -27,10 +27,17 @@ ws.onmessage = (ev) => {
     gameUI.hidden = false;
     const input = new ButtonInputSource(document.getElementById('controls'), sendAction);
     input.mount();
+    const voice = new VoiceInputSource(document.getElementById('voice-btn'), ws);
+    voice.mount().catch(() => {
+      document.getElementById('voice-text').textContent = '마이크 권한이 필요합니다 (버튼으로 플레이 가능)';
+    });
   } else if (msg.type === 'state') {
     render(msg);
   } else if (msg.type === 'opponentLeft') {
     resultMsg.textContent = '상대가 나갔습니다.';
+  } else if (msg.type === 'recognized') {
+    document.getElementById('voice-text').textContent =
+      msg.intent ? `"${msg.text}" → ${msg.intent.kind}/${msg.intent.height}` : `"${msg.text}" (다시 말해주세요)`;
   }
 };
 
