@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>음성 전투 게임</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="room-ui">
+    <h1>음성 전투 게임</h1>
+    <button id="create-btn">방 만들기</button>
+    <div>
+      <input id="code-input" placeholder="방 코드" maxlength="4">
+      <button id="join-btn">참가</button>
+    </div>
+    <p id="room-status"></p>
+  </div>
+
+  <div id="game-ui" hidden>
+    <div class="hp-bars">
+      <div>나: <span id="my-hp">100</span></div>
+      <div>상대: <span id="opp-hp">100</span></div>
+    </div>
+    <p id="result-msg"></p>
+    <div id="controls"></div>
+  </div>
+
+  <script type="module" src="client.js"></script>
+</body>
+</html>
