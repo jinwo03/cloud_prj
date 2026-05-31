@@ -61,3 +61,18 @@ test('방어는 currentAction만 설정하고 HP 변화 없음', () => {
   assert.equal(player.currentAction.kind, 'defend');
   assert.equal(player.currentAction.endsAt, 1000 + 600);
 });
+test('알 수 없는 kind는 거부됨', () => {
+  const a = createPlayer(); const b = createPlayer();
+  const result = applyAction(a, b, { kind: 'heal', height: 'high' }, 1000);
+  assert.equal(result.outcome, 'rejected');
+  assert.equal(a.currentAction, null);
+});
+test('알 수 없는 height는 거부됨', () => {
+  const a = createPlayer(); const b = createPlayer();
+  const result = applyAction(a, b, { kind: 'attack', height: 'sideways' }, 1000);
+  assert.equal(result.outcome, 'rejected');
+  assert.equal(a.currentAction, null);
+});
+test('createPlayer는 초기 상태를 반환', () => {
+  assert.deepEqual(createPlayer(), { hp: 100, currentAction: null, cooldowns: {} });
+});
