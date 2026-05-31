@@ -19,3 +19,25 @@ export function canAct(player, kind, now) {
   const readyAt = player.cooldowns?.[kind] ?? 0;
   return now >= readyAt;
 }
+
+export function createPlayer() {
+  return { hp: MAX_HP, currentAction: null, cooldowns: {} };
+}
+
+export function applyAction(actor, opponent, intent, now) {
+  if (!canAct(actor, intent.kind, now)) {
+    return { outcome: 'rejected', damage: 0 };
+  }
+  const active = { kind: intent.kind, height: intent.height, endsAt: now + ACTIVE_MS[intent.kind] };
+  actor.currentAction = active;
+  actor.cooldowns[intent.kind] = now + COOLDOWN_MS[intent.kind];
+  if (intent.kind === 'defend') {
+    return { outcome: 'defending', damage: 0 };
+  }
+  const hit = resolveAttack(intent.height, opponent.currentAction, now);
+  if (hit === 'hit') {
+    opponent.hp = Math.max(0, opponent.hp - ATTACK_DAMAGE);
+    return { outcome: 'hit', damage: ATTACK_DAMAGE };
+  }
+  return { outcome: 'blocked', damage: 0 };
+}
