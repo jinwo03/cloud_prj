@@ -19,13 +19,13 @@ function levenshtein(a, b) {
 }
 
 export function scoreSimilarity(target, result) {
-  const t = target.replace(/\s+/g, '').trim()
-  const r = (result ?? '').replace(/\s+/g, '').trim()
+  const t = (target ?? '').normalize('NFC').replace(/\s+/g, '').trim()
+  const r = (result ?? '').normalize('NFC').replace(/\s+/g, '').trim()
   if (t.length === 0) return 100
   const dist = levenshtein(t, r)
   return Math.round((1 - dist / Math.max(t.length, r.length)) * 100)
 }
 
 export function computeDamage(score) {
-  return Math.round(score * 0.2)
+  return Math.max(0, Math.round(score * 0.2))
 }

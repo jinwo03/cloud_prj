@@ -16,6 +16,9 @@ describe('scoreSimilarity', () => {
     const s = scoreSimilarity('간장공장', '간장')
     assert.ok(s > 0 && s < 100)
   })
+  it('빈 target 시 100 반환', () => {
+    assert.equal(scoreSimilarity('', 'anything'), 100)
+  })
 })
 
 describe('computeDamage', () => {
