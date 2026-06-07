@@ -3,6 +3,7 @@ import { VoiceInputSource } from './input.js'
 const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`)
 let myId = null
 let timerRAF = null
+let currentDeadline = 0
 
 const roomUI           = document.getElementById('room-ui')
 const lobbyEntry       = document.getElementById('lobby-entry')
@@ -70,6 +71,7 @@ function renderState(snap) {
   const oppId = Object.keys(snap.players).find(id => id !== myId)
   const me  = snap.players[myId]
   const opp = snap.players[oppId]
+  if (!myId || !me || !opp) return
 
   document.getElementById('my-hp').value             = me.hp
   document.getElementById('my-hp-value').textContent = me.hp
@@ -82,7 +84,7 @@ function renderState(snap) {
   const voiceStatus = document.getElementById('voice-status')
 
   if (snap.phase === 'round') {
-    startTimerDisplay(snap.deadline)
+    if (snap.deadline !== currentDeadline) startTimerDisplay(snap.deadline)
     if (me.submitted) {
       voiceBtn.disabled        = true
       voiceStatus.textContent = '제출 완료 ✓ 상대 대기 중...'
@@ -108,6 +110,7 @@ function renderState(snap) {
 }
 
 function startTimerDisplay(deadline) {
+  currentDeadline = deadline
   cancelAnimationFrame(timerRAF)
   const el      = document.getElementById('timer-seconds')
   const display = document.getElementById('timer-display')
