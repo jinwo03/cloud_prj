@@ -33,7 +33,6 @@ export class GameSession {
     if (this.state.phase !== 'round') return 0
     if (this.state.submissions[clientId]) return this.state.submissions[clientId].score
     const score = scoreSimilarity(this.state.phrase, text)
-    const damage = computeDamage(score)
     this.state.submissions[clientId] = { text, score }
     this._broadcastSnapshot()
     this._checkRoundEnd()
