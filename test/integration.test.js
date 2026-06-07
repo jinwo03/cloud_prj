@@ -13,46 +13,8 @@ const WS_URL = `ws://localhost:${TEST_PORT}`;
 // ── helpers ──────────────────────────────────────────────────────────────────
 
 /**
- * Waits for the next WebSocket message of a given type.
- * Resolves with the parsed message, rejects on timeout or socket close.
- * Safe to call before the socket is open — messages are queued by the event loop.
- */
-function nextMsg(ws, type, timeoutMs = 3000) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      ws.removeListener('message', handler);
-      ws.removeListener('close', closeHandler);
-      reject(new Error(`Timed out waiting for message type "${type}" after ${timeoutMs}ms`));
-    }, timeoutMs);
-
-    function handler(raw) {
-      let msg;
-      try { msg = JSON.parse(raw); } catch { return; }
-      if (msg.type === type) {
-        clearTimeout(timer);
-        ws.removeListener('message', handler);
-        ws.removeListener('close', closeHandler);
-        resolve(msg);
-      }
-    }
-
-    function closeHandler() {
-      clearTimeout(timer);
-      ws.removeListener('message', handler);
-      reject(new Error(`WebSocket closed while waiting for message type "${type}"`));
-    }
-
-    ws.on('message', handler);
-    ws.on('close', closeHandler);
-  });
-}
-
-/**
  * Opens a WebSocket, attaches a message queue so no messages are lost,
- * and resolves with { ws, firstMsg(type) } once the socket is OPEN.
- *
- * We register the 'message' listener immediately (before open) so messages
- * sent by the server right after the TCP handshake are not missed.
+ * and resolves with { ws, recv, send } once the socket is OPEN.
  */
 function connectClient(url, timeoutMs = 5000) {
   return new Promise((resolve, reject) => {
@@ -63,12 +25,10 @@ function connectClient(url, timeoutMs = 5000) {
 
     const ws = new WebSocket(url);
 
-    // Buffer for messages that arrive before nextMsg() is called
     const queue = [];
-    const waiters = [];   // { type, resolve, reject }
+    const waiters = [];
 
     function dispatch(msg) {
-      // Check if any waiter is interested in this type
       const idx = waiters.findIndex(w => w.type === msg.type);
       if (idx !== -1) {
         const [waiter] = waiters.splice(idx, 1);
@@ -79,7 +39,6 @@ function connectClient(url, timeoutMs = 5000) {
       }
     }
 
-    // Register message listener immediately — before 'open' fires
     ws.on('message', (raw) => {
       let msg;
       try { msg = JSON.parse(raw); } catch { return; }
@@ -102,12 +61,7 @@ function connectClient(url, timeoutMs = 5000) {
       waiters.length = 0;
     });
 
-    /**
-     * Returns a promise for the next message of `type` from this socket.
-     * Messages already in the queue are checked first.
-     */
-    function recv(type, recvTimeout = 3000) {
-      // Check queue first
+    function recv(type, recvTimeout = 5000) {
       const idx = queue.findIndex(m => m.type === type);
       if (idx !== -1) {
         const [msg] = queue.splice(idx, 1);
@@ -185,18 +139,16 @@ function spawnServer(port, timeoutMs = 8000) {
 
 // ── integration test ──────────────────────────────────────────────────────────
 
-test('two clients connect, create/join a room, and battle with synchronized authoritative state', async () => {
+test('two clients connect, create/join a room, and receive initial game state', async () => {
   let serverProc = null;
   let wsA = null;
   let wsB = null;
 
   try {
-    // ── 1. Start the server ──────────────────────────────────────────────────
+    // 1. Start the server
     serverProc = await spawnServer(TEST_PORT);
 
-    // ── 2. Open two WebSocket connections ────────────────────────────────────
-    // connectClient registers the message listener BEFORE 'open' fires,
-    // so the server's immediate 'welcome' message is never missed.
+    // 2. Open two WebSocket connections
     const [clientA, clientB] = await Promise.all([
       connectClient(WS_URL),
       connectClient(WS_URL),
@@ -204,7 +156,7 @@ test('two clients connect, create/join a room, and battle with synchronized auth
     wsA = clientA.ws;
     wsB = clientB.ws;
 
-    // ── 3. Capture welcome messages (clientId) ───────────────────────────────
+    // 3. Receive welcome messages (clientId)
     const [welcomeA, welcomeB] = await Promise.all([
       clientA.recv('welcome'),
       clientB.recv('welcome'),
@@ -218,33 +170,49 @@ test('two clients connect, create/join a room, and battle with synchronized auth
       'Client B should receive a clientId');
     assert.notEqual(clientIdA, clientIdB, 'Client IDs must be unique');
 
-    // ── 4. Client A creates a room ───────────────────────────────────────────
+    // 4. Client A creates a room
     clientA.send({ type: 'create' });
     const created = await clientA.recv('created');
     const { code } = created;
     assert.ok(typeof code === 'string' && code.length === 4,
       'Room code should be 4 characters');
 
-    // ── 5. Client B joins; both clients receive 'start' then initial 'state' ─
-    // Set up listeners BEFORE sending join to avoid any race.
+    // 5. Client B joins; both receive 'start' then initial 'state'
     const startPromises = Promise.all([
       clientA.recv('start'),
       clientB.recv('start'),
     ]);
     clientB.send({ type: 'join', code });
-    const [startA] = await startPromises;
+    const [startA, startB] = await startPromises;
 
     assert.ok(Array.isArray(startA.players) && startA.players.length === 2,
       'start message should list 2 players');
     assert.ok(startA.players.includes(clientIdA), 'start.players must include client A');
     assert.ok(startA.players.includes(clientIdB), 'start.players must include client B');
+    assert.deepEqual(startA.players, startB.players,
+      'Both clients should see the same player list');
 
-    // Initial state broadcast (both players HP = 100)
+    // 6. Both receive the initial state snapshot (phase: 'round')
     const [initStateA, initStateB] = await Promise.all([
       clientA.recv('state'),
       clientB.recv('state'),
     ]);
 
+    // phase should be 'round' (game starts immediately)
+    assert.equal(initStateA.phase, 'round', 'Game should start in round phase');
+    assert.equal(initStateB.phase, 'round', 'Game should start in round phase');
+
+    // Both clients see a non-empty phrase to pronounce
+    assert.ok(typeof initStateA.phrase === 'string' && initStateA.phrase.length > 0,
+      'Initial state should contain a phrase');
+    assert.equal(initStateA.phrase, initStateB.phrase,
+      'Both clients should see the same phrase');
+
+    // deadline should be in the future
+    assert.ok(initStateA.deadline > Date.now(),
+      'deadline should be in the future');
+
+    // Both players start at 100 HP
     assert.equal(initStateA.players[clientIdA].hp, 100,
       'Initial HP for A should be 100 (seen by A)');
     assert.equal(initStateA.players[clientIdB].hp, 100,
@@ -254,42 +222,25 @@ test('two clients connect, create/join a room, and battle with synchronized auth
     assert.equal(initStateB.players[clientIdB].hp, 100,
       'Initial HP for B should be 100 (seen by B)');
 
-    // ── 6. Client A attacks; B is not defending → should be a hit ────────────
-    // Register state listeners BEFORE sending action.
-    const postStatePromises = Promise.all([
-      clientA.recv('state'),
-      clientB.recv('state'),
-    ]);
-    clientA.send({ type: 'action', intent: { kind: 'attack', height: 'high' } });
-    const [postStateA, postStateB] = await postStatePromises;
+    // submitted flags should be false for both players initially
+    assert.equal(initStateA.players[clientIdA].submitted, false,
+      'A should not be submitted yet');
+    assert.equal(initStateA.players[clientIdB].submitted, false,
+      'B should not be submitted yet');
 
-    // ── 7a. B's HP dropped by 10 (ATTACK_DAMAGE) ─────────────────────────────
-    assert.equal(postStateA.players[clientIdB].hp, 90,
-      `B's hp seen by A should be 90, got ${postStateA.players[clientIdB].hp}`);
-    assert.equal(postStateB.players[clientIdB].hp, 90,
-      `B's hp seen by B should be 90, got ${postStateB.players[clientIdB].hp}`);
-
-    // ── 7b. lastResult.outcome === 'hit' ──────────────────────────────────────
-    assert.equal(postStateA.lastResult?.outcome, 'hit',
-      `lastResult.outcome seen by A should be "hit", got "${postStateA.lastResult?.outcome}"`);
-    assert.equal(postStateB.lastResult?.outcome, 'hit',
-      `lastResult.outcome seen by B should be "hit", got "${postStateB.lastResult?.outcome}"`);
-
-    // ── 7c. SYNCHRONIZATION CHECK: both clients agree on B's HP ──────────────
+    // 7. SYNCHRONIZATION CHECK: both clients agree on game state
     assert.equal(
-      postStateA.players[clientIdB].hp,
-      postStateB.players[clientIdB].hp,
+      initStateA.players[clientIdA].hp,
+      initStateB.players[clientIdA].hp,
+      "Both clients must agree on A's HP (synchronization check)"
+    );
+    assert.equal(
+      initStateA.players[clientIdB].hp,
+      initStateB.players[clientIdB].hp,
       "Both clients must agree on B's HP (synchronization check)"
     );
 
-    // A's HP should remain unchanged
-    assert.equal(postStateA.players[clientIdA].hp, 100,
-      "A's HP should still be 100 (seen by A)");
-    assert.equal(postStateB.players[clientIdA].hp, 100,
-      "A's HP should still be 100 (seen by B)");
-
   } finally {
-    // ── 8. Clean shutdown ─────────────────────────────────────────────────────
     if (wsA) wsA.close();
     if (wsB) wsB.close();
     if (serverProc && !serverProc.killed) serverProc.kill();

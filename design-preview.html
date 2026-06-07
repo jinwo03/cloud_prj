@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>음성 전투 게임 — 화면 초안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+<style>
+  :root {
+    --canvas: #0b0e13;
+    --screen: #11161e;
+    --screen-2: #0d1117;
+    --panel: #19202b;
+    --panel-2: #1f2835;
+    --line: #2a3442;
+    --line-soft: #232c39;
+    --ink: #f2f5f9;
+    --ink-2: #b8c2d0;
+    --ink-3: #7e8a9a;
+    --ink-4: #586474;
+    --attack: #d9534f;
+    --attack-dim: #7d2c2a;
+    --defense: #428bca;
+    --defense-dim: #2a5680;
+    --hp: #3fb950;
+    --hp-low: #d9534f;
+    --hp-track: #20303a;
+    --win: #3fb950;
+    --lose: #d9534f;
+    --warn: #e3a008;
+    --r-sm: 8px;
+    --r-md: 12px;
+    --r-lg: 16px;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, monospace;
+    --sans: "Pretendard", -apple-system, system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: var(--canvas); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+
+  .screen {
+    width: 390px;
+    background: var(--screen);
+    color: var(--ink);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: var(--sans);
+  }
+  .screen.tall { height: 820px; }
+
+  .sb {
+    height: 44px; flex: none;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; font-size: 13px; font-weight: 600; color: var(--ink-2);
+    letter-spacing: .2px;
+  }
+  .sb .dots { display: flex; gap: 5px; align-items: center; }
+  .sb .dots span { width: 4px; height: 4px; border-radius: 50%; background: var(--ink-3); }
+  .sb .bat { width: 22px; height: 11px; border: 1.5px solid var(--ink-3); border-radius: 3px; position: relative; }
+  .sb .bat::after { content:""; position:absolute; right:-3px; top:3px; width:2px; height:5px; background: var(--ink-3); border-radius:0 1px 1px 0; }
+  .sb .bat i { position:absolute; inset:1.5px; width:70%; background: var(--ink-2); border-radius:1px; }
+
+  .demo {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10.5px; font-weight: 700; letter-spacing: .4px;
+    color: var(--warn); background: rgba(227,160,8,.12);
+    border: 1px solid rgba(227,160,8,.32); border-radius: 999px;
+    padding: 3px 9px; white-space: nowrap;
+  }
+  .demo::before { content:""; width:5px; height:5px; border-radius:50%; background: var(--warn); }
+
+  .btn {
+    appearance: none; border: none; cursor: pointer; font-family: var(--sans);
+    border-radius: var(--r-md); font-weight: 700; font-size: 16px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: filter .12s ease, background .12s ease;
+    color: #fff; white-space: nowrap;
+  }
+  .btn:active { filter: brightness(.9); }
+  .btn-block { width: 100%; }
+  .btn-lg { height: 56px; font-size: 17px; }
+  .btn-md { height: 48px; }
+  .btn-primary { background: var(--attack); }
+  .btn-ghost { background: var(--panel); color: var(--ink); border: 1px solid var(--line); }
+  .btn-blue { background: var(--defense); }
+  .btn-win { background: var(--win); color: #08130a; }
+  .btn[disabled] { opacity: .4; cursor: not-allowed; }
+
+  .field-label { font-size: 12.5px; font-weight: 600; color: var(--ink-3); margin-bottom: 8px; }
+  .code-input {
+    width: 100%; height: 56px; background: var(--screen-2);
+    border: 1px solid var(--line); border-radius: var(--r-md);
+    color: var(--ink); font-family: var(--mono); font-size: 26px; font-weight: 700;
+    letter-spacing: 12px; text-align: center; text-indent: 12px; outline: none;
+  }
+  .code-input::placeholder { color: var(--ink-4); }
+  .code-input:focus { border-color: var(--defense); box-shadow: 0 0 0 3px rgba(66,139,202,.15); }
+
+  .divider { display:flex; align-items:center; gap:12px; color: var(--ink-4); font-size: 12px; font-weight:600; }
+  .divider::before, .divider::after { content:""; flex:1; height:1px; background: var(--line-soft); }
+
+  .hpbar { height: 14px; border-radius: 999px; background: var(--hp-track); overflow: hidden; position: relative; }
+  .hpbar > i { display:block; height:100%; background: var(--hp); border-radius:999px; transition: width .3s ease; }
+  .hpbar.low > i { background: var(--hp-low); }
+
+  .pl { display:flex; align-items:center; gap:12px; }
+  .pl .ava {
+    width: 44px; height: 44px; border-radius: 50%; flex:none;
+    display:grid; place-items:center; font-weight:800; font-size:18px; color:#fff;
+    border: 2px solid var(--line);
+  }
+  .pl .ava.enemy { background: rgba(217,83,79,.18); color:#f08f8c; border-color: rgba(217,83,79,.4); }
+  .pl .ava.me { background: rgba(66,139,202,.18); color:#82b6e3; border-color: rgba(66,139,202,.4); }
+  .pl .meta { flex:1; min-width:0; }
+  .pl .nm { font-size:13px; font-weight:700; color: var(--ink-2); display:flex; align-items:center; gap:6px; }
+  .pl .nm .role { font-size:11px; font-weight:600; color: var(--ink-4); }
+  .pl .hprow { display:flex; align-items:center; gap:8px; margin-top:6px; }
+  .pl .hpnum { font-family: var(--mono); font-size:12px; font-weight:700; color: var(--ink-3); min-width:54px; text-align:right; }
+
+  .actions { display:grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .act {
+    height: 56px; border-radius: var(--r-md); border:1px solid transparent;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    font-weight:700; cursor:pointer; font-family: var(--sans); color:#fff;
+    transition: filter .12s ease;
+  }
+  .act:active { filter: brightness(.88); }
+  .act .lane { font-size:11px; font-weight:600; opacity:.8; white-space:nowrap; }
+  .act .kind { font-size:15px; white-space:nowrap; }
+  .act.atk { background: var(--attack); }
+  .act.def { background: var(--defense); }
+  .act[disabled] { opacity:.38; pointer-events:none; }
+
+  .group-label { font-size:11px; font-weight:700; letter-spacing:.5px; color: var(--ink-4); text-transform: uppercase; }
+
+  .mic {
+    width: 66px; height: 66px; border-radius:50%;
+    background: var(--panel-2); border: 2px solid var(--line);
+    display:grid; place-items:center; cursor:pointer; color: var(--ink);
+    box-shadow: 0 6px 18px rgba(0,0,0,.4);
+  }
+  .mic svg { width: 30px; height:30px; }
+  .mic.disabled { opacity:.4; }
+
+  .judge { text-align:center; }
+  .judge .big { font-size: 30px; font-weight: 800; letter-spacing:-.5px; }
+  .judge .big.hit { color: var(--attack); }
+  .judge .big.block { color: var(--defense); }
+  .judge .sub { font-size: 13px; color: var(--ink-3); margin-top: 4px; font-weight:600; }
+  .judge .dmg { font-family: var(--mono); }
+
+  .conn { display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:600; color: var(--ink-3); white-space:nowrap; }
+  .conn::before { content:""; width:7px; height:7px; border-radius:50%; background: var(--hp); box-shadow:0 0 6px var(--hp); }
+  .conn.bad::before { background: var(--warn); box-shadow:0 0 6px var(--warn); }
+
+  .overlay {
+    position:absolute; inset:0; z-index:5;
+    background: rgba(8,11,16,.82); backdrop-filter: blur(2px);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
+    padding: 32px; text-align:center;
+  }
+  .spinner { width:44px; height:44px; border-radius:50%; border:4px solid var(--line); border-top-color: var(--ink); animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .toast {
+    display:flex; align-items:center; gap:10px; padding:11px 14px; border-radius: var(--r-md);
+    font-size:13.5px; font-weight:600;
+  }
+  .toast.warn { background: rgba(227,160,8,.14); border:1px solid rgba(227,160,8,.34); color:#f2c14e; }
+
+  .banner { text-align:center; padding: 30px 20px 24px; }
+  .banner .lbl { font-size: 13px; font-weight:700; letter-spacing:3px; color: var(--ink-3); text-transform: uppercase; }
+  .banner .res { font-size: 52px; font-weight:900; letter-spacing:-1px; margin-top: 6px; line-height:1; }
+  .banner .res.win { color: var(--win); }
+  .banner .res.lose { color: var(--lose); }
+
+  .card { background: var(--panel); border:1px solid var(--line-soft); border-radius: var(--r-md); }
+  .card-h { font-size:11px; font-weight:700; letter-spacing:.6px; color: var(--ink-4); text-transform:uppercase; padding: 14px 16px 0; }
+
+  .logrow { display:flex; align-items:center; gap:10px; padding:10px 16px; border-top:1px solid var(--line-soft); font-size:13px; }
+  .logrow:first-of-type { border-top:none; }
+  .logrow .tag { font-size:11px; font-weight:700; padding:2px 7px; border-radius:6px; flex:none; }
+  .logrow .tag.hit { background: rgba(217,83,79,.16); color:#f08f8c; }
+  .logrow .tag.block { background: rgba(66,139,202,.16); color:#82b6e3; }
+  .logrow .who { color: var(--ink-3); font-weight:600; flex:1; }
+  .logrow .d { font-family: var(--mono); font-weight:700; color: var(--ink-2); }
+</style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+
+  <!-- design-canvas.jsx inlined -->
+  <script type="text/babel">
+// @ds-adherence-ignore
+const DC = {
+  bg: '#f0eee9', grid: 'rgba(0,0,0,0.06)', label: 'rgba(60,50,40,0.7)',
+  title: 'rgba(40,30,20,0.85)', subtitle: 'rgba(60,50,40,0.6)',
+  postitBg: '#fef4a8', postitText: '#5a4a2a',
+  font: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif',
+};
+if (!document.getElementById('dc-styles')) {
+  const s = document.createElement('style'); s.id = 'dc-styles';
+  s.textContent = [
+    '.dc-editable{cursor:text;outline:none;white-space:nowrap;border-radius:3px;padding:0 2px;margin:0 -2px}',
+    '.dc-editable:focus{background:#fff;box-shadow:0 0 0 1.5px #c96442}',
+    '[data-dc-slot]{transition:transform .18s cubic-bezier(.2,.7,.3,1)}',
+    '[data-dc-slot].dc-dragging{transition:none;z-index:10;pointer-events:none}',
+    '[data-dc-slot].dc-dragging .dc-card{box-shadow:0 12px 40px rgba(0,0,0,.25),0 0 0 2px #c96442;transform:scale(1.02)}',
+    '.dc-card{isolation:isolate;transition:box-shadow .15s,transform .15s}',
+    '.dc-card *{scrollbar-width:none}',
+    '.dc-card *::-webkit-scrollbar{display:none}',
+    '.dc-header{position:absolute;bottom:100%;left:-4px;margin-bottom:calc(4px * var(--dc-inv-zoom,1));z-index:2;display:flex;align-items:center;container-type:inline-size}',
+    '.dc-labelrow{display:flex;align-items:center;gap:4px;height:24px;flex:1 1 auto;min-width:0}',
+    '.dc-grip{flex:0 0 auto;cursor:grab;display:flex;align-items:center;padding:5px 4px;border-radius:4px;transition:background .12s,opacity .12s}',
+    '.dc-grip:hover{background:rgba(0,0,0,.08)}',
+    '.dc-grip:active{cursor:grabbing}',
+    '.dc-labeltext{flex:1 1 auto;min-width:0;cursor:pointer;border-radius:4px;padding:3px 6px;display:flex;align-items:center;transition:background .12s;overflow:hidden}',
+    '.dc-labeltext:hover{background:rgba(0,0,0,.05)}',
+    '.dc-labeltext .dc-editable{overflow:hidden;text-overflow:ellipsis;max-width:100%}',
+    '.dc-labeltext .dc-editable:focus{overflow:visible;text-overflow:clip}',
+    '.dc-btns{flex:0 0 auto;margin-left:auto;display:flex;gap:2px;opacity:0;transition:opacity .12s}',
+    '[data-dc-slot]:hover .dc-btns,.dc-btns:has(.dc-menu){opacity:1}',
+    '.dc-expand,.dc-kebab{width:22px;height:22px;border-radius:5px;border:none;cursor:pointer;padding:0;background:transparent;color:rgba(60,50,40,.7);display:flex;align-items:center;justify-content:center;font:inherit;transition:background .12s,color .12s}',
+    '.dc-expand:hover,.dc-kebab:hover{background:rgba(0,0,0,.06);color:#2a251f}',
+    '[data-dc-slot]:has(.dc-menu){z-index:10}',
+    '.dc-menu{position:absolute;top:100%;right:0;margin-top:4px;background:#fff;border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.05);padding:4px;min-width:160px;z-index:10}',
+    '.dc-menu button{display:block;width:100%;padding:7px 10px;border:0;background:transparent;border-radius:5px;font-family:inherit;font-size:13px;font-weight:500;line-height:1.2;color:#29261b;cursor:pointer;text-align:left;transition:background .12s;white-space:nowrap}',
+    '.dc-menu button:hover{background:rgba(0,0,0,.05)}',
+    '.dc-menu hr{border:0;border-top:1px solid rgba(0,0,0,.08);margin:4px 2px}',
+    '.dc-menu .dc-danger{color:#c96442}',
+    '.dc-menu .dc-danger:hover{background:rgba(201,100,66,.1)}',
+    '.dc-header{width:calc((100% + 4px) / var(--dc-inv-zoom,1));transform:scale(var(--dc-inv-zoom,1));transform-origin:bottom left}',
+    '.dc-sectionhead{zoom:var(--dc-inv-zoom,1)}',
+  ].join('\n');
+  document.head.appendChild(s);
+}
+
+const DCCtx = React.createContext(null);
+function dcFlatten(children) {
+  const out = [];
+  React.Children.forEach(children, (c) => {
+    if (c && c.type === React.Fragment) out.push(...dcFlatten(c.props.children));
+    else out.push(c);
+  });
+  return out;
+}
+
+function DesignCanvas({ children, minScale, maxScale, style }) {
+  const [state, setState] = React.useState({ sections: {}, focus: null });
+  const [ready, setReady] = React.useState(false);
+  const didRead = React.useRef(false);
+  const skipNextWrite = React.useRef(false);
+  React.useEffect(() => {
+    let off = false;
+    fetch('./.design-canvas.state.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((saved) => {
+        if (off || !saved || !saved.sections) return;
+        skipNextWrite.current = true;
+        setState((s) => ({ ...s, sections: saved.sections }));
+      })
+      .catch(() => {})
+      .finally(() => { didRead.current = true; if (!off) setReady(true); });
+    const t = setTimeout(() => { if (!off) setReady(true); }, 150);
+    return () => { off = true; clearTimeout(t); };
+  }, []);
+
+  const registry = {}; const sectionMeta = {}; const sectionOrder = [];
+  dcFlatten(children).forEach((sec) => {
+    if (!sec || sec.type !== DCSection) return;
+    const sid = sec.props.id ?? sec.props.title; if (!sid) return;
+    sectionOrder.push(sid);
+    const persisted = state.sections[sid] || {};
+    const abs = [];
+    dcFlatten(sec.props.children).forEach((ab) => {
+      if (!ab || ab.type !== DCArtboard) return;
+      const aid = ab.props.id ?? ab.props.label;
+      if (aid) abs.push([aid, ab]);
+    });
+    const srcKey = abs.map(([k]) => k).join('\x1f');
+    const hidden = persisted.srcKey === srcKey ? (persisted.hidden || []) : [];
+    const srcIds = [];
+    abs.forEach(([aid, ab]) => {
+      if (hidden.includes(aid)) return;
+      registry[`${sid}/${aid}`] = { sectionId: sid, artboard: ab };
+      srcIds.push(aid);
+    });
+    const kept = (persisted.order || []).filter((k) => srcIds.includes(k));
+    sectionMeta[sid] = {
+      title: persisted.title ?? sec.props.title,
+      subtitle: sec.props.subtitle,
+      slotIds: [...kept, ...srcIds.filter((k) => !kept.includes(k))],
+    };
+  });
+
+  const api = React.useMemo(() => ({
+    state,
+    section: (id) => state.sections[id] || {},
+    patchSection: (id, p) => setState((s) => ({
+      ...s,
+      sections: { ...s.sections, [id]: { ...s.sections[id], ...(typeof p === 'function' ? p(s.sections[id] || {}) : p) } },
+    })),
+    setFocus: (slotId) => setState((s) => ({ ...s, focus: slotId })),
+  }), [state]);
+
+  React.useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') api.setFocus(null); };
+    const onPd = (e) => { const ae = document.activeElement; if (ae && ae.isContentEditable && !ae.contains(e.target)) ae.blur(); };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPd, true);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onPd, true); };
+  }, [api]);
+
+  return (
+    <DCCtx.Provider value={api}>
+      <DCViewport minScale={minScale} maxScale={maxScale} style={style}>{ready && children}</DCViewport>
+      {state.focus && registry[state.focus] && (
+        <DCFocusOverlay entry={registry[state.focus]} sectionMeta={sectionMeta} sectionOrder={sectionOrder} />
+      )}
+    </DCCtx.Provider>
+  );
+}
+
+function DCViewport({ children, minScale = 0.1, maxScale = 8, style = {} }) {
+  const vpRef = React.useRef(null); const worldRef = React.useRef(null);
+  const tf = React.useRef({ x: 60, y: 60, scale: 1 });
+  const lastPostedScale = React.useRef();
+  const apply = React.useCallback(() => {
+    const { x, y, scale } = tf.current; const el = worldRef.current; if (!el) return;
+    el.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
+    el.style.setProperty('--dc-inv-zoom', String(1 / scale));
+    if (lastPostedScale.current !== scale) { lastPostedScale.current = scale; }
+  }, []);
+  React.useLayoutEffect(() => { apply(); }, []);
+  React.useEffect(() => {
+    const vp = vpRef.current; if (!vp) return;
+    const zoomAt = (cx, cy, factor) => {
+      const r = vp.getBoundingClientRect(); const px = cx - r.left, py = cy - r.top;
+      const t = tf.current; const next = Math.min(maxScale, Math.max(minScale, t.scale * factor));
+      const k = next / t.scale; t.x = px - (px - t.x) * k; t.y = py - (py - t.y) * k; t.scale = next; apply();
+    };
+    const isMouseWheel = (e) => e.deltaMode !== 0 || (e.deltaX === 0 && Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 40);
+    const onWheel = (e) => {
+      e.preventDefault();
+      if ((e.ctrlKey || e.metaKey) && !isMouseWheel(e)) { zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.01)); }
+      else if (isMouseWheel(e)) { zoomAt(e.clientX, e.clientY, Math.exp(-Math.sign(e.deltaY) * 0.18)); }
+      else { tf.current.x -= e.deltaX; tf.current.y -= e.deltaY; apply(); }
+    };
+    let drag = null;
+    const onPointerDown = (e) => {
+      const onBg = !e.target.closest('[data-dc-slot], .dc-editable');
+      if (!(e.button === 1 || (e.button === 0 && onBg))) return;
+      e.preventDefault(); vp.setPointerCapture(e.pointerId);
+      drag = { id: e.pointerId, lx: e.clientX, ly: e.clientY }; vp.style.cursor = 'grabbing';
+    };
+    const onPointerMove = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      tf.current.x += e.clientX - drag.lx; tf.current.y += e.clientY - drag.ly;
+      drag.lx = e.clientX; drag.ly = e.clientY; apply();
+    };
+    const onPointerUp = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      vp.releasePointerCapture(e.pointerId); drag = null; vp.style.cursor = '';
+    };
+    vp.addEventListener('wheel', onWheel, { passive: false });
+    vp.addEventListener('pointerdown', onPointerDown);
+    vp.addEventListener('pointermove', onPointerMove);
+    vp.addEventListener('pointerup', onPointerUp);
+    vp.addEventListener('pointercancel', onPointerUp);
+    return () => {
+      vp.removeEventListener('wheel', onWheel);
+      vp.removeEventListener('pointerdown', onPointerDown);
+      vp.removeEventListener('pointermove', onPointerMove);
+      vp.removeEventListener('pointerup', onPointerUp);
+      vp.removeEventListener('pointercancel', onPointerUp);
+    };
+  }, [apply, minScale, maxScale]);
+
+  const gridSvg = `url("data:image/svg+xml,%3Csvg width='120' height='120' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M120 0H0v120' fill='none' stroke='${encodeURIComponent(DC.grid)}' stroke-width='1'/%3E%3C/svg%3E")`;
+  return (
+    <div ref={vpRef} style={{ height:'100vh', width:'100vw', background:DC.bg, overflow:'hidden', overscrollBehavior:'none', touchAction:'none', position:'relative', fontFamily:DC.font, boxSizing:'border-box', ...style }}>
+      <div ref={worldRef} style={{ position:'absolute', top:0, left:0, transformOrigin:'0 0', willChange:'transform', width:'max-content', minWidth:'100%', minHeight:'100%', padding:'60px 0 80px' }}>
+        <div style={{ position:'absolute', inset:-6000, backgroundImage:gridSvg, backgroundSize:'120px 120px', pointerEvents:'none', zIndex:-1 }} />
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function DCSection({ id, title, subtitle, children, gap = 48 }) {
+  const ctx = React.useContext(DCCtx); const sid = id ?? title;
+  const all = React.Children.toArray(dcFlatten(children));
+  const artboards = all.filter((c) => c && c.type === DCArtboard);
+  const rest = all.filter((c) => !(c && c.type === DCArtboard));
+  const sec = (ctx && sid && ctx.section(sid)) || {};
+  const allIds = artboards.map((a) => a.props.id ?? a.props.label).filter(Boolean);
+  const srcKey = allIds.join('\x1f');
+  const hidden = sec.srcKey === srcKey ? (sec.hidden || []) : [];
+  const srcOrder = allIds.filter((k) => !hidden.includes(k));
+  const order = React.useMemo(() => {
+    const kept = (sec.order || []).filter((k) => srcOrder.includes(k));
+    return [...kept, ...srcOrder.filter((k) => !kept.includes(k))];
+  }, [sec.order, srcOrder.join('|')]);
+  const byId = Object.fromEntries(artboards.map((a) => [a.props.id ?? a.props.label, a]));
+  return (
+    <div data-dc-section={sid} style={{ marginBottom:'calc(80px * var(--dc-inv-zoom, 1))', position:'relative' }}>
+      <div style={{ padding:'0 60px' }}>
+        <div className="dc-sectionhead" style={{ paddingBottom:36 }}>
+          <DCEditable tag="div" value={sec.title ?? title} onChange={(v) => ctx && sid && ctx.patchSection(sid, { title:v })}
+            style={{ fontSize:28, fontWeight:600, color:DC.title, letterSpacing:-0.4, marginBottom:6, display:'inline-block' }} />
+          {subtitle && <div style={{ fontSize:16, color:DC.subtitle }}>{subtitle}</div>}
+        </div>
+      </div>
+      <div style={{ display:'flex', gap, padding:'0 60px', alignItems:'flex-start', width:'max-content' }}>
+        {order.map((k) => (
+          <DCArtboardFrame key={k} sectionId={sid} artboard={byId[k]} order={order}
+            label={(sec.labels || {})[k] ?? byId[k].props.label}
+            onRename={(v) => ctx && ctx.patchSection(sid, (x) => ({ labels:{ ...x.labels, [k]:v } }))}
+            onReorder={(next) => ctx && ctx.patchSection(sid, { order:next })}
+            onDelete={() => ctx && ctx.patchSection(sid, (x) => ({ hidden:[...(x.srcKey===srcKey?(x.hidden||[]):[]),k], srcKey }))}
+            onFocus={() => ctx && ctx.setFocus(`${sid}/${k}`)} />
+        ))}
+      </div>
+      {rest}
+    </div>
+  );
+}
+
+function DCArtboard() { return null; }
+
+function DCArtboardFrame({ sectionId, artboard, label, order, onRename, onReorder, onFocus, onDelete }) {
+  const { id:rawId, label:rawLabel, width=260, height=480, children, style={} } = artboard.props;
+  const id = rawId ?? rawLabel; const ref = React.useRef(null); const cardRef = React.useRef(null);
+  const menuRef = React.useRef(null); const [menuOpen, setMenuOpen] = React.useState(false);
+  const [confirming, setConfirming] = React.useState(false);
+  React.useEffect(() => {
+    if (!menuOpen) { setConfirming(false); return; }
+    const off = (e) => { if (!menuRef.current || !menuRef.current.contains(e.target)) setMenuOpen(false); };
+    document.addEventListener('pointerdown', off, true);
+    return () => document.removeEventListener('pointerdown', off, true);
+  }, [menuOpen]);
+  const onGripDown = (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const me = ref.current;
+    const scale = me.getBoundingClientRect().width / me.offsetWidth || 1;
+    const peers = Array.from(document.querySelectorAll(`[data-dc-section="${sectionId}"] [data-dc-slot]`));
+    const homes = peers.map((el) => ({ el, id:el.dataset.dcSlot, x:el.getBoundingClientRect().left }));
+    const slotXs = homes.map((h) => h.x); const startIdx = order.indexOf(id); const startX = e.clientX;
+    let liveOrder = order.slice(); me.classList.add('dc-dragging');
+    const layout = () => { for (const h of homes) { if (h.id===id) continue; const slot=liveOrder.indexOf(h.id); h.el.style.transform=`translateX(${(slotXs[slot]-h.x)/scale}px)`; } };
+    const move = (ev) => {
+      const dx = ev.clientX - startX; me.style.transform = `translateX(${dx/scale}px)`;
+      const cur = homes[startIdx].x + dx; let nearest=0, best=Infinity;
+      for (let i=0;i<slotXs.length;i++) { const d=Math.abs(slotXs[i]-cur); if(d<best){best=d;nearest=i;} }
+      if (liveOrder.indexOf(id)!==nearest) { liveOrder=order.filter((k)=>k!==id); liveOrder.splice(nearest,0,id); layout(); }
+    };
+    const up = () => {
+      document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up);
+      const finalSlot = liveOrder.indexOf(id); me.classList.remove('dc-dragging');
+      me.style.transform = `translateX(${(slotXs[finalSlot]-homes[startIdx].x)/scale}px)`;
+      setTimeout(() => { for (const h of homes) { h.el.style.transition='none'; h.el.style.transform=''; } if(liveOrder.join('|')!==order.join('|')) onReorder(liveOrder); requestAnimationFrame(()=>requestAnimationFrame(()=>{ for(const h of homes) h.el.style.transition=''; })); }, 180);
+    };
+    document.addEventListener('pointermove', move); document.addEventListener('pointerup', up);
+  };
+  return (
+    <div ref={ref} data-dc-slot={id} style={{ position:'relative', flexShrink:0 }}>
+      <div className="dc-header" data-omelette-chrome="" style={{ color:DC.label }} onPointerDown={(e)=>e.stopPropagation()}>
+        <div className="dc-labelrow">
+          <div className="dc-grip" onPointerDown={onGripDown} title="Drag to reorder">
+            <svg width="9" height="13" viewBox="0 0 9 13" fill="currentColor"><circle cx="2" cy="2" r="1.1"/><circle cx="7" cy="2" r="1.1"/><circle cx="2" cy="6.5" r="1.1"/><circle cx="7" cy="6.5" r="1.1"/><circle cx="2" cy="11" r="1.1"/><circle cx="7" cy="11" r="1.1"/></svg>
+          </div>
+          <div className="dc-labeltext" onClick={onFocus} title="Click to focus">
+            <DCEditable value={label} onChange={onRename} onClick={(e)=>e.stopPropagation()} style={{ fontSize:15, fontWeight:500, color:DC.label, lineHeight:1 }} />
+          </div>
+        </div>
+        <div className="dc-btns">
+          <div ref={menuRef} style={{ position:'relative' }}>
+            <button className="dc-kebab" title="More" onClick={()=>setMenuOpen((o)=>!o)}>
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><circle cx="2.5" cy="6" r="1.1"/><circle cx="6" cy="6" r="1.1"/><circle cx="9.5" cy="6" r="1.1"/></svg>
+            </button>
+            {menuOpen && (
+              <div className="dc-menu" onPointerDown={(e)=>e.stopPropagation()}>
+                <button className="dc-danger" onClick={()=>{ if(confirming){setMenuOpen(false);onDelete();}else setConfirming(true); }}>
+                  {confirming ? 'Click again to delete' : 'Delete'}
+                </button>
+              </div>
+            )}
+          </div>
+          <button className="dc-expand" onClick={onFocus} title="Focus">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M7 1h4v4M5 11H1V7M11 1L7.5 4.5M1 11l3.5-3.5"/></svg>
+          </button>
+        </div>
+      </div>
+      <div ref={cardRef} className="dc-card" style={{ borderRadius:2, boxShadow:'0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06)', overflow:'hidden', width, height, background:'#fff', ...style }}>
+        {children || <div style={{ height:'100%', display:'flex', alignItems:'center', justifyContent:'center', color:'#bbb', fontSize:13, fontFamily:DC.font }}>{id}</div>}
+      </div>
+    </div>
+  );
+}
+
+function DCEditable({ value, onChange, style, tag='span', onClick }) {
+  const T = tag;
+  return (
+    <T className="dc-editable" contentEditable suppressContentEditableWarning
+      onClick={onClick} onPointerDown={(e)=>e.stopPropagation()}
+      onBlur={(e)=>onChange&&onChange(e.currentTarget.textContent)}
+      onKeyDown={(e)=>{ if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur();} }}
+      style={style}>{value}</T>
+  );
+}
+
+function DCFocusOverlay({ entry, sectionMeta, sectionOrder }) {
+  const ctx = React.useContext(DCCtx); const { sectionId, artboard } = entry;
+  const sec = ctx.section(sectionId); const meta = sectionMeta[sectionId];
+  const peers = meta.slotIds; const aid = artboard.props.id ?? artboard.props.label;
+  const idx = peers.indexOf(aid); const secIdx = sectionOrder.indexOf(sectionId);
+  const go = (d) => { const n=peers[(idx+d+peers.length)%peers.length]; if(n) ctx.setFocus(`${sectionId}/${n}`); };
+  const goSection = (d) => {
+    const n=sectionOrder.length;
+    for(let i=1;i<n;i++){const ns=sectionOrder[(((secIdx+d*i)%n)+n)%n];const first=sectionMeta[ns]&&sectionMeta[ns].slotIds[0];if(first){ctx.setFocus(`${ns}/${first}`);return;}}
+  };
+  React.useEffect(() => {
+    const k=(e)=>{ if(e.key==='ArrowLeft'){e.preventDefault();go(-1);} if(e.key==='ArrowRight'){e.preventDefault();go(1);} if(e.key==='ArrowUp'){e.preventDefault();goSection(-1);} if(e.key==='ArrowDown'){e.preventDefault();goSection(1);} };
+    document.addEventListener('keydown',k); return ()=>document.removeEventListener('keydown',k);
+  });
+  const { width=260, height=480, children } = artboard.props;
+  const [vp, setVp] = React.useState({ w:window.innerWidth, h:window.innerHeight });
+  React.useEffect(()=>{ const r=()=>setVp({w:window.innerWidth,h:window.innerHeight}); window.addEventListener('resize',r); return ()=>window.removeEventListener('resize',r); },[]);
+  const scale = Math.max(0.1, Math.min((vp.w-200)/width, (vp.h-260)/height, 2));
+  const [ddOpen, setDd] = React.useState(false);
+  const Arrow = ({ dir, onClick }) => (
+    <button onClick={(e)=>{e.stopPropagation();onClick();}} style={{ position:'absolute', top:'50%', [dir]:28, transform:'translateY(-50%)', border:'none', background:'rgba(255,255,255,.08)', color:'rgba(255,255,255,.9)', width:44, height:44, borderRadius:22, fontSize:18, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', transition:'background .15s' }} onMouseEnter={(e)=>(e.currentTarget.style.background='rgba(255,255,255,.18)')} onMouseLeave={(e)=>(e.currentTarget.style.background='rgba(255,255,255,.08)')}>
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d={dir==='left'?'M11 3L5 9l6 6':'M7 3l6 6-6 6'}/></svg>
+    </button>
+  );
+  return ReactDOM.createPortal(
+    <div onClick={()=>ctx.setFocus(null)} onWheel={(e)=>e.preventDefault()} style={{ position:'fixed', inset:0, zIndex:100, background:'rgba(24,20,16,.6)', backdropFilter:'blur(14px)', fontFamily:DC.font, color:'#fff' }}>
+      <div onClick={(e)=>e.stopPropagation()} style={{ position:'absolute', top:0, left:0, right:0, height:72, display:'flex', alignItems:'flex-start', padding:'16px 20px 0', gap:16 }}>
+        <div style={{ position:'relative' }}>
+          <button onClick={()=>setDd((o)=>!o)} style={{ border:'none', background:'transparent', color:'#fff', cursor:'pointer', padding:'6px 8px', borderRadius:6, textAlign:'left', fontFamily:'inherit' }}>
+            <span style={{ display:'flex', alignItems:'center', gap:8 }}>
+              <span style={{ fontSize:18, fontWeight:600, letterSpacing:-0.3 }}>{meta.title}</span>
+              <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" style={{ opacity:.7 }}><path d="M2 4l3.5 3.5L9 4"/></svg>
+            </span>
+            {meta.subtitle && <span style={{ display:'block', fontSize:13, opacity:.6, fontWeight:400, marginTop:2 }}>{meta.subtitle}</span>}
+          </button>
+          {ddOpen && (
+            <div style={{ position:'absolute', top:'100%', left:0, marginTop:4, background:'#2a251f', borderRadius:8, boxShadow:'0 8px 32px rgba(0,0,0,.4)', padding:4, minWidth:200, zIndex:10 }}>
+              {sectionOrder.filter((sid)=>sectionMeta[sid].slotIds.length).map((sid)=>(
+                <button key={sid} onClick={()=>{setDd(false);const f=sectionMeta[sid].slotIds[0];if(f)ctx.setFocus(`${sid}/${f}`);}} style={{ display:'block', width:'100%', textAlign:'left', border:'none', cursor:'pointer', background:sid===sectionId?'rgba(255,255,255,.1)':'transparent', color:'#fff', padding:'8px 12px', borderRadius:5, fontSize:14, fontWeight:sid===sectionId?600:400, fontFamily:'inherit' }}>
+                  {sectionMeta[sid].title}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div style={{ flex:1 }} />
+        <button onClick={()=>ctx.setFocus(null)} onMouseEnter={(e)=>(e.currentTarget.style.background='rgba(255,255,255,.12)')} onMouseLeave={(e)=>(e.currentTarget.style.background='transparent')} style={{ border:'none', background:'transparent', color:'rgba(255,255,255,.7)', width:32, height:32, borderRadius:16, fontSize:20, cursor:'pointer', lineHeight:1, transition:'background .12s' }}>×</button>
+      </div>
+      <div style={{ position:'absolute', top:64, bottom:56, left:100, right:100, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:16 }}>
+        <div onClick={(e)=>e.stopPropagation()} style={{ width:width*scale, height:height*scale, position:'relative' }}>
+          <div style={{ width, height, transform:`scale(${scale})`, transformOrigin:'top left', background:'#fff', borderRadius:2, overflow:'hidden', boxShadow:'0 20px 80px rgba(0,0,0,.4)' }}>
+            {children || <div style={{ height:'100%', display:'flex', alignItems:'center', justifyContent:'center', color:'#bbb' }}>{aid}</div>}
+          </div>
+        </div>
+        <div onClick={(e)=>e.stopPropagation()} style={{ fontSize:14, fontWeight:500, opacity:.85, textAlign:'center' }}>
+          {(sec.labels||{})[aid]??artboard.props.label}
+          <span style={{ opacity:.5, marginLeft:10, fontVariantNumeric:'tabular-nums' }}>{idx+1} / {peers.length}</span>
+        </div>
+      </div>
+      <Arrow dir="left" onClick={()=>go(-1)} />
+      <Arrow dir="right" onClick={()=>go(1)} />
+      <div onClick={(e)=>e.stopPropagation()} style={{ position:'absolute', bottom:20, left:'50%', transform:'translateX(-50%)', display:'flex', gap:8 }}>
+        {peers.map((p,i)=>(<button key={p} onClick={()=>ctx.setFocus(`${sectionId}/${p}`)} style={{ border:'none', padding:0, cursor:'pointer', width:6, height:6, borderRadius:3, background:i===idx?'#fff':'rgba(255,255,255,.3)' }}/>))}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+Object.assign(window, { DesignCanvas, DCSection, DCArtboard });
+  </script>
+
+  <!-- screens.jsx inlined -->
+  <script type="text/babel">
+const { useState } = React;
+
+function StatusBar({ time = "9:41" }) {
+  return (
+    <div className="sb">
+      <span>{time}</span>
+      <div className="dots">
+        <span></span><span></span><span></span>
+        <span style={{ marginLeft: 4 }}>5G</span>
+        <span className="bat" style={{ marginLeft: 6 }}><i></i></span>
+      </div>
+    </div>
+  );
+}
+
+function DemoBadge({ children = "데모용 샘플" }) {
+  return <span className="demo">{children}</span>;
+}
+
+function MicIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="9" y="2" width="6" height="11" rx="3" />
+      <path d="M5 10a7 7 0 0 0 14 0" />
+      <line x1="12" y1="17" x2="12" y2="21" />
+      <line x1="8" y1="21" x2="16" y2="21" />
+    </svg>
+  );
+}
+
+function PlayerPanel({ role, name, avatar, side, hp, max = 100 }) {
+  const pct = Math.round((hp / max) * 100);
+  const low = pct <= 30;
+  return (
+    <div className="pl">
+      <div className={"ava " + side}>{avatar}</div>
+      <div className="meta">
+        <div className="nm">{name} <span className="role">· {role}</span></div>
+        <div className="hprow">
+          <div className={"hpbar" + (low ? " low" : "")} style={{ flex: 1 }}>
+            <i style={{ width: pct + "%" }}></i>
+          </div>
+          <span className="hpnum">{hp} / {max}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const LANES = ["상단", "중단", "하단"];
+
+function ActionGrid({ disabled = false }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div>
+        <div className="group-label" style={{ marginBottom: 8 }}>공격 — 상대 HP 감소</div>
+        <div className="actions">
+          {LANES.map((l) => (
+            <button key={l} className="act atk" disabled={disabled}>
+              <span className="lane">{l}</span><span className="kind">공격</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div>
+        <div className="group-label" style={{ marginBottom: 8 }}>방어 — 같은 라인 막기</div>
+        <div className="actions">
+          {LANES.map((l) => (
+            <button key={l} className="act def" disabled={disabled}>
+              <span className="lane">{l}</span><span className="kind">방어</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MicZone({ disabled = false }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+      <div className={"mic" + (disabled ? " disabled" : "")}><MicIcon /></div>
+      <div style={{ fontSize: 12, fontWeight: 600, color: "var(--ink-3)" }}>
+        {disabled ? "마이크 사용 불가" : '누르고 말하기 · "상단 공격"'}
+      </div>
+    </div>
+  );
+}
+
+function Screen({ children, pad = 20 }) {
+  return (
+    <div className="screen tall">
+      <StatusBar />
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: pad, minHeight: 0 }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function MicWarnIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="13"/><line x1="12" y1="16" x2="12" y2="16"/>
+    </svg>
+  );
+}
+
+/* 1. 로비 */
+function Lobby() {
+  return (
+    <Screen>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+        <div>
+          <div style={{ fontSize: 26, fontWeight: 900, letterSpacing: "-.5px", lineHeight: 1.05 }}>
+            보이스<span style={{ color: "var(--attack)" }}>·</span>배틀
+          </div>
+          <div style={{ fontSize: 13, color: "var(--ink-3)", marginTop: 6, fontWeight: 600 }}>
+            음성·버튼으로 상·중·하단을 공격·방어해 상대 HP를 0으로 만드는 실시간 2인 대전
+          </div>
+        </div>
+        <DemoBadge />
+      </div>
+      <div style={{ flex: 1 }} />
+      <button className="btn btn-primary btn-lg btn-block" style={{ fontSize: 18 }}>방 만들기</button>
+      <div style={{ fontSize: 12, color: "var(--ink-4)", textAlign: "center", marginTop: 8, fontWeight: 600 }}>
+        방을 만들면 4자리 코드가 발급돼요
+      </div>
+      <div className="divider" style={{ margin: "22px 0" }}>또는 코드로 참가</div>
+      <div className="field-label">방 코드 4자리</div>
+      <input className="code-input" defaultValue="ABCD" maxLength={4} aria-label="방 코드" />
+      <button className="btn btn-ghost btn-md btn-block" style={{ marginTop: 12 }}>참가</button>
+      <div style={{ flex: 1 }} />
+      <div style={{ fontSize: 11.5, color: "var(--ink-4)", textAlign: "center", fontWeight: 600 }}>
+        예시 코드 · ABCD / 1234 형식
+      </div>
+    </Screen>
+  );
+}
+
+/* 2. 대기 */
+function Waiting() {
+  return (
+    <Screen>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <span className="conn">방 생성됨 · 호스트</span>
+        <DemoBadge />
+      </div>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 26 }}>
+        <div className="spinner"></div>
+        <div style={{ textAlign: "center" }}>
+          <div style={{ fontSize: 19, fontWeight: 800 }}>상대를 기다리는 중…</div>
+          <div style={{ fontSize: 13, color: "var(--ink-3)", marginTop: 6, fontWeight: 600 }}>
+            상대가 같은 코드로 참가하면 자동으로 시작돼요
+          </div>
+        </div>
+        <div style={{ width: "100%", maxWidth: 280 }}>
+          <div className="field-label" style={{ textAlign: "center" }}>방 코드</div>
+          <div style={{ background:"var(--screen-2)", border:"1px solid var(--defense)", borderRadius:"var(--r-md)", padding:"18px 0", textAlign:"center", boxShadow:"0 0 0 4px rgba(66,139,202,.12)" }}>
+            <span style={{ fontFamily:"var(--mono)", fontSize:44, fontWeight:800, letterSpacing:14, textIndent:14, color:"var(--ink)" }}>ABCD</span>
+          </div>
+          <div style={{ fontSize: 12, color: "var(--ink-4)", textAlign: "center", marginTop: 8, fontWeight: 600 }}>
+            이 코드를 상대에게 알려주세요 (데모용)
+          </div>
+        </div>
+      </div>
+      <button className="btn btn-ghost btn-md btn-block">방 나가기</button>
+    </Screen>
+  );
+}
+
+/* 공통 전투 레이아웃 */
+function BattleBody({ enemyHp=80, myHp=100, judge, micDisabled=false, actionsDisabled=false, inlineToast }) {
+  return (
+    <>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+        <span className={"conn"+(actionsDisabled?" bad":"")}>{actionsDisabled?"연결 불안정":"연결됨"}</span>
+        <DemoBadge />
+      </div>
+      <div style={{ marginTop:12 }}>
+        <PlayerPanel role="상대" name="Player B" avatar="B" side="enemy" hp={enemyHp} />
+      </div>
+      <div style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:10, minHeight:70 }}>
+        <div className="judge">
+          {judge ? (
+            <>
+              <div className={"big "+judge.type}>{judge.title}</div>
+              <div className="sub">{judge.lane} {judge.kind} <span className="dmg">{judge.dmg}</span></div>
+            </>
+          ) : (
+            <div className="sub" style={{ fontSize:14 }}>동작을 선택하세요</div>
+          )}
+        </div>
+        {inlineToast}
+      </div>
+      <div style={{ marginBottom:12 }}>
+        <PlayerPanel role="나" name="Player A" avatar="A" side="me" hp={myHp} />
+      </div>
+      <ActionGrid disabled={actionsDisabled} />
+      <div style={{ marginTop:12, display:"flex", justifyContent:"center" }}>
+        <MicZone disabled={micDisabled} />
+      </div>
+    </>
+  );
+}
+
+/* 3. 전투 */
+function Battle() {
+  return (
+    <Screen pad={18}>
+      <BattleBody enemyHp={60} myHp={100} judge={{ type:"hit", title:"명중!", lane:"상단", kind:"공격", dmg:"−20" }} />
+    </Screen>
+  );
+}
+
+/* 4. 결과 */
+function Result() {
+  const log = [
+    { t:"hit", who:"내 상단 공격 → Player B", d:"−20" },
+    { t:"block", who:"Player B 중단 방어 → 내 공격", d:"막힘" },
+    { t:"hit", who:"내 하단 공격 → Player B", d:"−25" },
+    { t:"block", who:"내 상단 방어 → B 공격", d:"막힘" },
+    { t:"hit", who:"내 중단 공격 → Player B", d:"−15" },
+  ];
+  return (
+    <Screen pad={18}>
+      <div style={{ display:"flex", justifyContent:"flex-end" }}><DemoBadge /></div>
+      <div className="banner" style={{ paddingTop:16 }}>
+        <div className="lbl">요약</div>
+        <div className="res win">승리!</div>
+      </div>
+      <div style={{ display:"flex", gap:12, marginBottom:16 }}>
+        <div className="card" style={{ flex:1, padding:"14px 16px" }}>
+          <div style={{ fontSize:12, color:"var(--ink-4)", fontWeight:700 }}>나 · Player A</div>
+          <div style={{ fontFamily:"var(--mono)", fontSize:26, fontWeight:800, color:"var(--hp)", marginTop:4 }}>45 <span style={{ fontSize:13, color:"var(--ink-4)" }}>HP</span></div>
+        </div>
+        <div className="card" style={{ flex:1, padding:"14px 16px" }}>
+          <div style={{ fontSize:12, color:"var(--ink-4)", fontWeight:700 }}>상대 · Player B</div>
+          <div style={{ fontFamily:"var(--mono)", fontSize:26, fontWeight:800, color:"var(--lose)", marginTop:4 }}>0 <span style={{ fontSize:13, color:"var(--ink-4)" }}>HP</span></div>
+        </div>
+      </div>
+      <div className="card" style={{ overflow:"hidden", marginBottom:16 }}>
+        <div className="card-h" style={{ paddingBottom:10 }}>근거 · 마지막 판정 로그</div>
+        {log.map((r,i) => (
+          <div className="logrow" key={i}>
+            <span className={"tag "+r.t}>{r.t==="hit"?"명중":"막힘"}</span>
+            <span className="who">{r.who}</span>
+            <span className="d">{r.d}</span>
+          </div>
+        ))}
+      </div>
+      <div style={{ flex:1 }} />
+      <div className="group-label" style={{ marginBottom:10 }}>다음 행동</div>
+      <button className="btn btn-win btn-lg btn-block">같은 상대와 다시 하기</button>
+      <button className="btn btn-ghost btn-md btn-block" style={{ marginTop:10 }}>로비로 나가기</button>
+    </Screen>
+  );
+}
+
+/* 5. 오류 — WebSocket 재연결 */
+function ErrReconnect() {
+  return (
+    <Screen pad={18}>
+      <BattleBody enemyHp={60} myHp={100} actionsDisabled judge={{ type:"hit", title:"명중!", lane:"상단", kind:"공격", dmg:"−20" }} />
+      <div className="overlay">
+        <div className="spinner"></div>
+        <div>
+          <div style={{ fontSize:18, fontWeight:800 }}>연결 중…</div>
+          <div style={{ fontSize:13, color:"var(--ink-3)", marginTop:6, fontWeight:600 }}>
+            네트워크가 복구되면 자동으로 이어집니다<br/>동작 버튼은 잠시 비활성화돼요
+          </div>
+        </div>
+      </div>
+    </Screen>
+  );
+}
+
+/* 6. 오류 — 음성 인식 실패 */
+function ErrVoice() {
+  return (
+    <Screen pad={18}>
+      <BattleBody enemyHp={60} myHp={100} judge={null}
+        inlineToast={
+          <div className="toast warn" style={{ marginTop:8 }}>
+            <MicWarnIcon />
+            <span>다시 말해주세요 — 인식하지 못했어요</span>
+          </div>
+        }
+      />
+    </Screen>
+  );
+}
+
+/* 7. 오류 — 마이크 권한 거부 */
+function ErrMic() {
+  return (
+    <Screen pad={18}>
+      <BattleBody enemyHp={60} myHp={100} judge={null} micDisabled
+        inlineToast={
+          <div className="toast warn" style={{ marginTop:8, alignItems:"flex-start" }}>
+            <MicWarnIcon />
+            <span>마이크 권한 필요 — <strong style={{ color:"#fff" }}>버튼으로 계속 플레이</strong>할 수 있어요</span>
+          </div>
+        }
+      />
+    </Screen>
+  );
+}
+
+/* 8. 오류 — 상대 연결 끊김 */
+function ErrLeft() {
+  return (
+    <Screen pad={18}>
+      <BattleBody enemyHp={60} myHp={100} actionsDisabled judge={{ type:"hit", title:"명중!", lane:"상단", kind:"공격", dmg:"−20" }} />
+      <div className="overlay">
+        <div style={{ width:56, height:56, borderRadius:"50%", display:"grid", placeItems:"center", background:"rgba(217,83,79,.16)", border:"1px solid rgba(217,83,79,.4)", color:"#f08f8c" }}>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M16 17l5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          </svg>
+        </div>
+        <div>
+          <div style={{ fontSize:18, fontWeight:800 }}>상대가 나갔습니다</div>
+          <div style={{ fontSize:13, color:"var(--ink-3)", marginTop:6, fontWeight:600 }}>
+            경기가 종료되었어요. 로비에서 다시 시작할 수 있어요.
+          </div>
+        </div>
+        <button className="btn btn-ghost btn-md" style={{ minWidth:200 }}>로비로 돌아가기</button>
+      </div>
+    </Screen>
+  );
+}
+
+/* 캔버스 */
+function App() {
+  const { DesignCanvas, DCSection, DCArtboard } = window;
+  const H = 820;
+  return (
+    <DesignCanvas>
+      <DCSection id="flow" title="핵심 흐름" subtitle="입력 → 처리 중 → 전투 → 결과 (모바일 390px · 데모용 샘플)">
+        <DCArtboard id="lobby"   label="1 · 로비 (입력)"              width={390} height={H}><Lobby /></DCArtboard>
+        <DCArtboard id="waiting" label="2 · 대기 (처리 중)"           width={390} height={H}><Waiting /></DCArtboard>
+        <DCArtboard id="battle"  label="3 · 전투 (핵심)"              width={390} height={H}><Battle /></DCArtboard>
+        <DCArtboard id="result"  label="4 · 결과 (요약·근거·다음 행동)" width={390} height={H}><Result /></DCArtboard>
+      </DCSection>
+      <DCSection id="states" title="오류 · 빈 상태" subtitle="로딩 / 인라인 메시지 / 권한 거부 / 연결 끊김">
+        <DCArtboard id="reconnect" label="WebSocket 재연결 중"       width={390} height={H}><ErrReconnect /></DCArtboard>
+        <DCArtboard id="voicefail" label="음성 인식 실패 (인라인)"    width={390} height={H}><ErrVoice /></DCArtboard>
+        <DCArtboard id="micdenied" label="마이크 권한 거부"           width={390} height={H}><ErrMic /></DCArtboard>
+        <DCArtboard id="oppleft"   label="상대 연결 끊김"             width={390} height={H}><ErrLeft /></DCArtboard>
+      </DCSection>
+    </DesignCanvas>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>

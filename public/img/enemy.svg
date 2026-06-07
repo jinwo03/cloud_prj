@@ -1,0 +1,96 @@
+<svg viewBox="0 0 160 220" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="glow-r" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d4a07a"/>
+      <stop offset="100%" stop-color="#b87848"/>
+    </linearGradient>
+    <linearGradient id="armor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#252030"/>
+      <stop offset="100%" stop-color="#140e1a"/>
+    </linearGradient>
+    <linearGradient id="blade-g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f0f4f8"/>
+      <stop offset="50%" stop-color="#d0dce8"/>
+      <stop offset="100%" stop-color="#90a0b0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- SWORD (behind body) -->
+  <path d="M122 188 L134 58 L141 63 Z" fill="url(#blade-g)" stroke="#b0bec8" stroke-width="0.5"/>
+  <line x1="126" y1="178" x2="136" y2="66" stroke="rgba(200,220,240,0.4)" stroke-width="1.5"/>
+  <rect x="112" y="186" width="34" height="8" rx="3" fill="#7a6040" stroke="#a08050" stroke-width="1"/>
+  <rect x="119" y="194" width="13" height="20" rx="4" fill="#3a2010" stroke="#6a4020" stroke-width="1"/>
+  <line x1="119" y1="198" x2="132" y2="198" stroke="#6a4020" stroke-width="1.5" opacity="0.6"/>
+  <line x1="119" y1="203" x2="132" y2="203" stroke="#6a4020" stroke-width="1.5" opacity="0.6"/>
+  <line x1="119" y1="208" x2="132" y2="208" stroke="#6a4020" stroke-width="1.5" opacity="0.6"/>
+  <ellipse cx="125" cy="216" rx="9" ry="6" fill="#7a6040" stroke="#a08050" stroke-width="1"/>
+
+  <!-- BODY torso -->
+  <path d="M44 132 L38 220 L118 220 L112 132 Q96 116 80 114 Q64 116 44 132Z" fill="url(#armor)"/>
+
+  <!-- Chest armor plate -->
+  <path d="M54 137 L80 130 L106 137 L100 196 L80 202 L60 196Z" fill="#1c1626" stroke="#d9534f" stroke-width="1.5"/>
+  <line x1="80" y1="130" x2="80" y2="202" stroke="#d9534f" stroke-width="0.8" opacity="0.6"/>
+  <path d="M62 160 L80 156 L98 160" stroke="#d9534f" stroke-width="0.6" fill="none" opacity="0.4"/>
+  <!-- Red center gem -->
+  <polygon points="80,142 85,150 80,158 75,150" fill="#d9534f" opacity="0.9" filter="url(#glow-r)"/>
+
+  <!-- Shoulder pads -->
+  <ellipse cx="44" cy="130" rx="18" ry="10" fill="#1c1626" stroke="#d9534f" stroke-width="1.5" transform="rotate(-20 44 130)"/>
+  <ellipse cx="116" cy="130" rx="18" ry="10" fill="#1c1626" stroke="#d9534f" stroke-width="1.5" transform="rotate(20 116 130)"/>
+
+  <!-- Left arm -->
+  <path d="M44 132 Q28 142 20 168" stroke="#1a1020" stroke-width="20" stroke-linecap="round" fill="none"/>
+  <path d="M44 132 Q28 142 20 168" stroke="#221828" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <ellipse cx="19" cy="171" rx="9" ry="11" fill="#201018" stroke="#d9534f" stroke-width="0.8"/>
+
+  <!-- Right arm (sword arm) -->
+  <path d="M116 132 Q128 142 128 172" stroke="#1a1020" stroke-width="20" stroke-linecap="round" fill="none"/>
+  <path d="M116 132 Q128 142 128 172" stroke="#221828" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <ellipse cx="128" cy="192" rx="10" ry="13" fill="#201018" stroke="#d9534f" stroke-width="0.8" transform="rotate(-10 128 192)"/>
+
+  <!-- NECK -->
+  <path d="M71 106 L89 106 L91 123 Q80 127 69 123Z" fill="url(#skin)"/>
+  <path d="M65 120 Q80 114 95 120 L97 131 Q80 136 63 131Z" fill="#1c1626" stroke="#d9534f" stroke-width="1"/>
+
+  <!-- HEAD -->
+  <ellipse cx="80" cy="72" rx="30" ry="34" fill="url(#skin)"/>
+
+  <!-- HAIR -->
+  <path d="M52 60 Q54 26 80 20 Q106 26 108 60 Q98 40 80 38 Q62 40 52 60Z" fill="#180c04"/>
+  <path d="M52 60 Q46 74 48 94" stroke="#180c04" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <path d="M108 60 Q114 74 112 94" stroke="#180c04" stroke-width="9" stroke-linecap="round" fill="none"/>
+  <!-- Front bang -->
+  <path d="M62 36 Q72 44 80 40 Q74 50 66 52" fill="#180c04"/>
+
+  <!-- EARS -->
+  <path d="M50 70 Q46 78 48 87 Q53 89 56 82" fill="#c4906a"/>
+  <path d="M110 70 Q114 78 112 87 Q107 89 104 82" fill="#c4906a"/>
+
+  <!-- EYEBROWS (fierce, angled down toward center) -->
+  <path d="M56 60 Q64 54 72 58" stroke="#180c04" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+  <path d="M88 58 Q96 54 104 60" stroke="#180c04" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+
+  <!-- EYES -->
+  <ellipse cx="64" cy="70" rx="9" ry="7" fill="#0a0508"/>
+  <ellipse cx="96" cy="70" rx="9" ry="7" fill="#0a0508"/>
+  <!-- Red iris -->
+  <ellipse cx="64" cy="70" rx="5" ry="4" fill="#d9534f" filter="url(#glow-r)"/>
+  <ellipse cx="96" cy="70" rx="5" ry="4" fill="#d9534f" filter="url(#glow-r)"/>
+  <!-- Highlight -->
+  <ellipse cx="61" cy="68" rx="1.5" ry="1" fill="rgba(255,190,190,0.5)"/>
+  <ellipse cx="93" cy="68" rx="1.5" ry="1" fill="rgba(255,190,190,0.5)"/>
+
+  <!-- NOSE -->
+  <path d="M77 82 Q80 88 83 82" stroke="#b07050" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+
+  <!-- MOUTH (tight, hostile) -->
+  <path d="M71 94 Q80 91 89 94" stroke="#7a3820" stroke-width="2" fill="none" stroke-linecap="round"/>
+
+  <!-- SCAR (left cheek to jaw) -->
+  <path d="M55 66 L61 82" stroke="#9a3828" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/>
+</svg>
