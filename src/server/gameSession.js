@@ -18,6 +18,7 @@ export class GameSession {
       lastRound: null,
     }
     this.roundTimer = null
+    this.resultTimer = null
   }
 
   opponentOf(id) {
@@ -33,7 +34,7 @@ export class GameSession {
     if (this.state.submissions[clientId]) return this.state.submissions[clientId].score
     const score = scoreSimilarity(this.state.phrase, text)
     const damage = computeDamage(score)
-    this.state.submissions[clientId] = { text, score, damage }
+    this.state.submissions[clientId] = { text, score }
     this._broadcastSnapshot()
     this._checkRoundEnd()
     return score
@@ -72,6 +73,7 @@ export class GameSession {
 
     this.state.lastRound = {
       phrase: this.state.phrase,
+      tied: scoreA === scoreB,
       results: {
         [idA]: {
           text: this.state.submissions[idA]?.text ?? '',
@@ -95,7 +97,12 @@ export class GameSession {
     }
 
     this._broadcastSnapshot()
-    setTimeout(() => this._startRound(), RESULT_MS)
+    this.resultTimer = setTimeout(() => this._startRound(), RESULT_MS)
+  }
+
+  destroy() {
+    clearTimeout(this.roundTimer)
+    clearTimeout(this.resultTimer)
   }
 
   _broadcastSnapshot() {
