@@ -39,6 +39,9 @@ ws.onmessage = (ev) => {
       document.getElementById('voice-status').textContent =
         '⚠ 마이크 권한 필요 — 설정에서 허용해 주세요'
     }
+    voice.onRecordStart = () => {
+      document.getElementById('voice-status').textContent = '녹음 중...'
+    }
     voice.mount()
 
   } else if (msg.type === 'state') {
@@ -54,6 +57,7 @@ ws.onmessage = (ev) => {
       el.textContent = '인식 실패 — 다시 말해주세요'
     } else {
       el.textContent = `"${msg.text}" → ${msg.score}점`
+      document.getElementById('my-round-result').textContent = `나: ${msg.score}점`
     }
   }
 }
@@ -84,10 +88,16 @@ function renderState(snap) {
   const voiceStatus = document.getElementById('voice-status')
 
   if (snap.phase === 'round') {
-    if (snap.deadline !== currentDeadline) startTimerDisplay(snap.deadline)
+    const isNewRound = snap.deadline !== currentDeadline
+    if (isNewRound) {
+      startTimerDisplay(snap.deadline)
+      voiceStatus.textContent = '🎤 버튼을 꾹 누르고 말하세요'
+      document.getElementById('last-round-result').style.display = 'block'
+      document.getElementById('my-round-result').textContent = '나: 녹음 중...'
+      document.getElementById('opponent-round-result').textContent = '상대: 녹음 중...'
+    }
     if (me.submitted) {
-      voiceBtn.disabled        = true
-      voiceStatus.textContent = '제출 완료 ✓ 상대 대기 중...'
+      voiceBtn.disabled = true
     } else {
       voiceBtn.disabled = false
     }

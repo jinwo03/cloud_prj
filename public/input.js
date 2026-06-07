@@ -27,9 +27,9 @@ export class VoiceInputSource {
     };
     const stop = () => { if (this.recorder?.state === 'recording') this.recorder.stop(); };
 
-    this.button.onmousedown = start;
+    this.button.onmousedown = () => { this.onRecordStart?.(); start(); };
     this.button.onmouseup = stop;
-    this.button.ontouchstart = (e) => { e.preventDefault(); start(); };
+    this.button.ontouchstart = (e) => { e.preventDefault(); this.onRecordStart?.(); start(); };
     this.button.ontouchend = (e) => { e.preventDefault(); stop(); };
   }
 

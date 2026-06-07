@@ -2,7 +2,7 @@ import { scoreSimilarity, computeDamage, createPlayer } from '../shared/pronunci
 import { getRandomPhrase } from '../shared/phrases.js'
 
 const ROUND_MS = 10_000
-const RESULT_MS = 2_000
+const RESULT_MS = 5_000
 
 export class GameSession {
   constructor(playerIds, sendFn) {
@@ -44,6 +44,7 @@ export class GameSession {
     this.state.phrase = getRandomPhrase()
     this.state.deadline = Date.now() + ROUND_MS
     this.state.submissions = {}
+    this.state.lastRound = null
     this.state.phase = 'round'
     this._broadcastSnapshot()
     this.roundTimer = setTimeout(() => this._endRound(), ROUND_MS)

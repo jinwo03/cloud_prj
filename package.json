@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "start": "node src/server/server.js"
+    "start": "node --env-file=.env src/server/server.js"
   },
   "dependencies": {
     "ws": "^8.18.0"

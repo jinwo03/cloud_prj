@@ -66,6 +66,7 @@ wss.on('connection', (ws) => {
         const score = session ? session.submitVoice(clientId, text) : 0;
         send(clientId, { type: 'recognized', text, score });
       } catch (e) {
+        console.error('Voice error:', e.message);
         send(clientId, { type: 'recognized', text: '', score: 0, error: 'stt_failed' });
       }
     }

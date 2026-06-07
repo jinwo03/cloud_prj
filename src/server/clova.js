@@ -4,7 +4,7 @@
 
 // 오디오 버퍼(Buffer)를 CLOVA STT로 보내 텍스트 반환
 export async function recognize(audioBuffer) {
-  const url = `${process.env.CLOVA_INVOKE_URL}?lang=Kor`;
+  const url = `${process.env.CLOVA_INVOKE_URL}?lang=Kor&format=webm`;
   const res = await fetch(url, {
     method: 'POST',
     headers: {
@@ -13,7 +13,12 @@ export async function recognize(audioBuffer) {
     },
     body: audioBuffer,
   });
-  if (!res.ok) throw new Error(`CLOVA ${res.status}`);
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    console.error(`CLOVA error ${res.status}:`, body);
+    throw new Error(`CLOVA ${res.status}`);
+  }
   const data = await res.json();
+  console.log('CLOVA result:', data);
   return data.text ?? '';
 }
