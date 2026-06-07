@@ -6,7 +6,6 @@ import { WebSocketServer } from 'ws';
 import { RoomManager } from './roomManager.js';
 import { GameSession } from './gameSession.js';
 import { recognize } from './clova.js';
-import { parseIntent } from '../shared/keywords.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, '../../public');
@@ -58,23 +57,16 @@ wss.on('connection', (ws) => {
       const session = new GameSession(result.players, send);
       sessions.set(msg.code, session);
       for (const id of result.players) send(id, { type: 'start', players: result.players });
-      session.broadcast(null);
-    } else if (msg.type === 'action') {
-      const session = sessions.get(ws.roomCode);
-      if (session) session.handleIntent(clientId, msg.intent);
+      session.start();
     } else if (msg.type === 'voice') {
-      // msg.audio: base64 인코딩된 오디오
       try {
         const buf = Buffer.from(msg.audio, 'base64');
         const text = await recognize(buf);
-        const intent = parseIntent(text);
-        send(clientId, { type: 'recognized', text, intent });
-        if (intent) {
-          const session = sessions.get(ws.roomCode);
-          if (session) session.handleIntent(clientId, intent);
-        }
+        const session = sessions.get(ws.roomCode);
+        const score = session ? session.submitVoice(clientId, text) : 0;
+        send(clientId, { type: 'recognized', text, score });
       } catch (e) {
-        send(clientId, { type: 'recognized', text: '', intent: null, error: 'stt_failed' });
+        send(clientId, { type: 'recognized', text: '', score: 0, error: 'stt_failed' });
       }
     }
   });
@@ -86,6 +78,7 @@ wss.on('connection', (ws) => {
       if (session) {
         const opp = session.opponentOf(clientId);
         send(opp, { type: 'opponentLeft' });
+        session.destroy();
       }
       sessions.delete(ws.roomCode);
       rm.removeRoom(ws.roomCode);
