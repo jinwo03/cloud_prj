@@ -4,28 +4,127 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>음성 전투 게임</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
+  <!-- ① 로비 -->
   <div id="room-ui">
-    <h1>음성 전투 게임</h1>
-    <button id="create-btn">방 만들기</button>
-    <div>
-      <input id="code-input" placeholder="방 코드" maxlength="4">
+    <h1>발음<span class="dot">·</span>배틀</h1>
+    <p class="subtitle">발음 정확도로 상대 HP를 0으로 만드는 실시간 2인 대전</p>
+
+    <div id="lobby-entry">
+      <button id="create-btn">방 만들기</button>
+      <p class="lobby-hint">방을 만들면 4자리 코드가 발급돼요</p>
+      <div class="divider">또는 코드로 참가</div>
+      <div class="field-label">방 코드 4자리</div>
+      <input id="code-input" placeholder="방 코드" maxlength="4" autocomplete="off" spellcheck="false" oninput="this.value=this.value.toUpperCase()">
       <button id="join-btn">참가</button>
     </div>
+
+    <div id="waiting-section" hidden>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:20px;margin:32px 0">
+        <div class="spinner"></div>
+        <div style="text-align:center">
+          <div style="font-size:19px;font-weight:800">상대를 기다리는 중…</div>
+          <div style="font-size:13px;color:var(--ink-3);margin-top:6px;font-weight:600">상대가 같은 코드로 참가하면 자동으로 시작돼요</div>
+        </div>
+        <div style="width:100%;max-width:280px">
+          <div class="field-label" style="text-align:center">방 코드</div>
+          <div class="code-box"><span class="code-value" id="room-code">----</span></div>
+          <div style="font-size:12px;color:var(--ink-4);text-align:center;margin-top:8px;font-weight:600">이 코드를 상대에게 알려주세요</div>
+        </div>
+      </div>
+      <button class="btn btn-ghost btn-md btn-block" id="leave-btn">방 나가기</button>
+    </div>
+
     <p id="room-status"></p>
   </div>
 
+  <!-- ② 전투 -->
   <div id="game-ui" hidden>
-    <div class="hp-bars">
-      <div>나: <span id="my-hp">100</span></div>
-      <div>상대: <span id="opp-hp">100</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <span class="conn" id="conn-status">연결됨</span>
     </div>
-    <p id="result-msg"></p>
-    <div id="controls"></div>
-    <button id="voice-btn">🎤 누르고 말하기</button>
-    <p id="voice-text"></p>
+
+    <!-- 상대 HP -->
+    <div class="hp-row">
+      <label>상대 HP</label>
+      <progress id="opponent-hp" max="100" value="100"></progress>
+      <span id="opponent-hp-value">100</span>
+    </div>
+
+    <!-- 발음 문장 + 타이머 -->
+    <div id="phrase-area">
+      <p id="current-phrase"></p>
+      <p id="timer-display">⏱ <span id="timer-seconds">10</span>초</p>
+    </div>
+
+    <!-- 직전 라운드 결과 -->
+    <div id="last-round-result" style="display:none">
+      <p id="my-round-result"></p>
+      <p id="opponent-round-result"></p>
+    </div>
+
+    <!-- 내 HP -->
+    <div class="hp-row">
+      <label>내 HP</label>
+      <progress id="my-hp" max="100" value="100"></progress>
+      <span id="my-hp-value">100</span>
+    </div>
+
+    <!-- 음성 입력 -->
+    <div id="voice-area">
+      <p id="voice-status"></p>
+      <button id="voice-btn">🎤 발음하기</button>
+    </div>
+
+    <!-- 재연결 오버레이 -->
+    <div id="reconnect-overlay" class="overlay" hidden>
+      <div class="spinner"></div>
+      <div>
+        <h2>연결 중…</h2>
+        <p>네트워크가 복구되면 자동으로 이어집니다<br>동작 버튼은 잠시 비활성화돼요</p>
+      </div>
+    </div>
+
+    <!-- 상대 이탈 오버레이 -->
+    <div id="opp-left-overlay" class="overlay" hidden>
+      <div class="overlay-icon danger">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 17l5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+        </svg>
+      </div>
+      <div><h2>상대가 나갔습니다</h2><p>경기가 종료되었어요</p></div>
+      <button class="btn btn-ghost btn-md" id="opp-left-lobby-btn" style="min-width:200px">로비로 돌아가기</button>
+    </div>
+  </div>
+
+  <!-- ③ 결과 -->
+  <div id="result-ui" hidden>
+    <div class="banner">
+      <div class="lbl">요약</div>
+      <div class="res" id="result-verdict"></div>
+    </div>
+    <div class="hp-cards">
+      <div class="card" style="flex:1;padding:14px 16px">
+        <div class="card-label">나</div>
+        <div class="card-hp" id="result-my-hp">—</div>
+      </div>
+      <div class="card" style="flex:1;padding:14px 16px">
+        <div class="card-label">상대</div>
+        <div class="card-hp" id="result-opp-hp">—</div>
+      </div>
+    </div>
+    <div class="card" style="overflow:hidden;margin-bottom:6px">
+      <div class="card-h">근거 · 판정 로그</div>
+      <div id="battle-log-display"></div>
+    </div>
+    <div class="next-actions">
+      <button class="btn btn-win btn-lg btn-block" id="rematch-btn">같은 상대와 다시 하기</button>
+      <button class="btn btn-ghost btn-md btn-block" id="result-lobby-btn">로비로 나가기</button>
+    </div>
   </div>
 
   <script type="module" src="client.js"></script>
