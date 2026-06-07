@@ -1,24 +1,3 @@
-// onIntent(intent) 콜백으로 ActionIntent {kind, height} 방출
-export class ButtonInputSource {
-  constructor(rootEl, onIntent) {
-    this.root = rootEl;
-    this.onIntent = onIntent;
-  }
-  mount() {
-    const buttons = [
-      ['attack', 'high', '상단공격'], ['attack', 'mid', '중단공격'], ['attack', 'low', '하단공격'],
-      ['defend', 'high', '상단방어'], ['defend', 'mid', '중단방어'], ['defend', 'low', '하단방어'],
-    ];
-    for (const [kind, height, label] of buttons) {
-      const b = document.createElement('button');
-      b.textContent = label;
-      b.className = `act ${kind}`;
-      b.onclick = () => this.onIntent({ kind, height });
-      this.root.appendChild(b);
-    }
-  }
-}
-
 // 푸시투토크: 버튼 누르는 동안만 녹음 → 떼면 서버로 전송
 export class VoiceInputSource {
   constructor(buttonEl, ws) {
@@ -26,16 +5,25 @@ export class VoiceInputSource {
     this.ws = ws;
     this.recorder = null;
     this.chunks = [];
+    this.stream = null;
+    this.onPermissionDenied = null;
   }
 
-  async mount() {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  mount() {
     const start = async () => {
-      this.chunks = [];
-      this.recorder = new MediaRecorder(stream);
-      this.recorder.ondataavailable = (e) => this.chunks.push(e.data);
-      this.recorder.onstop = () => this.send();
-      this.recorder.start();
+      try {
+        if (!this.stream) {
+          this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
+        this.chunks = [];
+        this.recorder = new MediaRecorder(this.stream);
+        this.recorder.ondataavailable = (e) => this.chunks.push(e.data);
+        this.recorder.onstop = () => { this.button.classList.remove('recording'); this.send(); };
+        this.recorder.start();
+        this.button.classList.add('recording');
+      } catch (err) {
+        this.onPermissionDenied?.(err?.name);
+      }
     };
     const stop = () => { if (this.recorder?.state === 'recording') this.recorder.stop(); };
 
